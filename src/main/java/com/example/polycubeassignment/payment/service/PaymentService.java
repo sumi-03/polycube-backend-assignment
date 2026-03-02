@@ -5,14 +5,18 @@ import com.example.polycubeassignment.member.service.MemberService;
 import com.example.polycubeassignment.order.entity.Order;
 import com.example.polycubeassignment.order.service.OrderService;
 import com.example.polycubeassignment.payment.entity.Payment;
+import com.example.polycubeassignment.payment.entity.PaymentDiscountHistory;
 import com.example.polycubeassignment.payment.entity.PaymentMethod;
 import com.example.polycubeassignment.payment.entity.PaymentStatus;
+import com.example.polycubeassignment.payment.repository.PaymentDiscountHistoryRepository;
 import com.example.polycubeassignment.payment.repository.PaymentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +24,7 @@ import java.util.List;
 public class PaymentService {
 
     private final PaymentRepository paymentRepository;
+    private final PaymentDiscountHistoryRepository paymentDiscountHistoryRepository;
     private final OrderService orderService;
     private final MemberService memberService;
     private final PaymentAmountCalculator paymentAmountCalculator;
@@ -65,14 +70,32 @@ public class PaymentService {
             int originAmount = payment.getProductPrice();
 
             Member payer = payment.getMember();
-            int finalAmount = paymentAmountCalculator.calculate(
+            PaymentCalculationResult result = paymentAmountCalculator.calculate(
                     originAmount,
                     payer.getGrade(),
                     payment.getPaymentMethod()
             );
 
-            payment.markPaid(finalAmount);
+            payment.markPaid(result.finalAmount());
             payment.getOrder().markPaid();
+
+            LocalDateTime now = LocalDateTime.now();
+            paymentDiscountHistoryRepository.saveAll(
+                    result.discounts().stream()
+                            .map(d -> PaymentDiscountHistory.builder()
+                                    .payment(payment)
+                                    .discountType(d.type())
+                                    .policyName(d.policyName())
+                                    .discountRate(d.discountRate()) // null 가능
+                                    .discountAmount(d.discountAmount())
+                                    .amountBefore(d.beforeAmount())
+                                    .amountAfter(d.afterAmount())
+                                    .appliedAt(now)
+                                    .build()
+                            )
+                            .collect(Collectors.toList())
+            );
+
             return payment;
 
         } catch (RuntimeException e) {
