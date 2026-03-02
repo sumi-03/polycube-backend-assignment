@@ -11,7 +11,8 @@ public enum PaymentMethod {
     POINT {
         @Override
         public int applyDiscount(int amountAfterGradeDiscount) {
-            return amountAfterGradeDiscount;
+            int discount = (int) Math.floor(amountAfterGradeDiscount * 0.05);
+            return Math.max(0, amountAfterGradeDiscount - discount);
         }
     };
 

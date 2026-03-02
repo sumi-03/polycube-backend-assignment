@@ -1,6 +1,7 @@
 package com.example.polycubeassignment.payment.service;
 
 import com.example.polycubeassignment.member.entity.Member;
+import com.example.polycubeassignment.member.service.MemberService;
 import com.example.polycubeassignment.order.entity.Order;
 import com.example.polycubeassignment.order.service.OrderService;
 import com.example.polycubeassignment.payment.entity.Payment;
@@ -20,6 +21,7 @@ public class PaymentService {
 
     private final PaymentRepository paymentRepository;
     private final OrderService orderService;
+    private final MemberService memberService;
     private final PaymentAmountCalculator paymentAmountCalculator;
 
     // 결제 생성
@@ -65,7 +67,8 @@ public class PaymentService {
             Member payer = payment.getMember();
             int finalAmount = paymentAmountCalculator.calculate(
                     originAmount,
-                    payer.getGrade()
+                    payer.getGrade(),
+                    payment.getPaymentMethod()
             );
 
             payment.markPaid(finalAmount);

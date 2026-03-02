@@ -27,7 +27,7 @@ public class PaymentController {
         return new PaymentResponse(payment);
     }
 
-    @Operation(summary = "결제 진행", description = "등급 할인 체크 후 최종 결제 금액을 계산하고 결제를 완료(PAID) 처리합니다.")
+    @Operation(summary = "결제 진행", description = "등급 할인/결제수단 할인 체크 후 최종 결제 금액을 계산하고 결제를 완료(PAID) 처리합니다.")
     @PostMapping("/{paymentId}/pay")
     public PaymentResponse pay(@PathVariable Long paymentId) {
         Payment payment = paymentService.pay(paymentId);
